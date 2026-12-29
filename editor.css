@@ -7,7 +7,27 @@
 .record .line{justify-content:flex-start;gap:14px}
 .record h1{font-size:27px;overflow-wrap:anywhere}
 .record>div{min-width:0}
-.versions{margin-bottom:18px}.versions select{width:auto;max-width:100%}
+.course-state{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.versions{display:flex;align-items:center;gap:16px 26px;flex-wrap:wrap;padding:16px 20px;margin-bottom:16px}
+.version-picker,.version-meta>div{display:grid;gap:5px;min-width:0;align-content:center}
+.version-picker,.version-meta small,.zoom{color:var(--muted);font-size:12px;font-weight:500}
+.versions select,.zoom select{color:var(--ink);font-size:13px;font-weight:600;width:auto;max-width:100%;padding:8px 28px 8px 10px}
+.version-meta{display:flex;flex:1;gap:14px 30px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.version-meta>div{justify-items:start;white-space:nowrap}
+.viewbar,.view-tabs,.zoom{display:flex;align-items:center;gap:9px}
+.viewbar{justify-content:space-between;flex-wrap:wrap;margin:0 0 16px}
+.view-tabs{background:#e5ebf1;border-radius:10px;gap:3px;padding:4px}
+.view-tabs button{padding:9px 14px;font-size:13px;border-radius:7px;color:#526377;transition:background .15s,color .15s}
+.view-tabs button:hover{color:var(--teal)}
+.view-tabs button[aria-pressed=true]{color:#076c62;background:white;box-shadow:0 1px 4px #10253a1c}
+.paper-tray{border:1px solid #d6dfe8;background:#e5ebf1;border-radius:13px;padding:18px;min-width:0;overflow:auto;max-height:80vh}
+.paper-tray p{padding:32px;text-align:center}
+.form-paper{display:block;border:none;box-shadow:0 1px 6px #18344a1c;background:white}
+@media(max-width:790px){
+ .versions{padding:14px;gap:15px}.version-meta{flex-basis:100%;gap:12px 18px}
+ .view-tabs button{font-size:12px;padding:9px;gap:5px}
+ .paper-tray{padding:6px}
+}
 .editor{display:grid;align-items:start;grid-template-columns:230px minmax(0,1fr);gap:21px}
 .steps{display:grid;padding:9px;position:sticky;top:14px;gap:3px}
 .steps button{justify-content:flex-start;border-radius:8px;padding:14px 11px;color:#526377;font-size:13px;white-space:nowrap}
@@ -60,20 +80,3 @@ input[type=checkbox]{min-height:0;width:16px;height:16px;margin:0;accent-color:v
 .assess-row input,.hours input{padding:8px}
 @media(max-width:1230px){.editor{grid-template-columns:minmax(0,1fr);gap:14px}.steps{display:flex;position:static;overflow:auto}.steps button{padding:11px}.steps small{display:none}}
 @media(max-width:790px){.staff-row,.notice,.guide .person{flex-wrap:wrap}.staff-row input{width:75%;flex:1}.sheet{padding:17px}.record h1{font-size:22px}.actions .btn{padding:0 10px}.summary{padding:14px}.slt,.hours,.assess-row{grid-template-columns:1fr 1fr}.assess-row label:first-child,.hours label:last-child{grid-column:1/-1;grid-row:auto}.subpanel{padding:12px}.steps button{padding:10px}.bottom .btn{padding:0 9px;font-size:12px}.steps{margin:0 -3px}.profile .avatar{width:32px;height:32px}.record .line{gap:10px}.dialog-body{padding:15px} .line h3{font-size:15px}}
-#printout{display:none}
-@media print{
- @page{size:A4;margin:12mm}
- :root,body{background:white;color:#111;font-synthesis:style}
- body:has(#printout)>:not(#printout){display:none!important}
- #printout{display:block;font:10pt/1.28 Calibri,Arial,sans-serif}
- #printout section+section{break-before:page}
- #printout header{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:13px}
- #printout h2{font-size:14pt}
- #printout h3{font-size:11pt;margin-top:15px;break-after:avoid}
- #printout table{width:99.8%;margin:9px auto 12px;font-size:9pt}
- #printout th,#printout td{padding:4px 5px;border:1px solid #888;font-size:inherit;color:#111;letter-spacing:normal;text-transform:none;white-space:pre-line;overflow-wrap:anywhere;vertical-align:top}
- #printout th{background:#f2f2f2;font-weight:bold}
- #printout tr{break-inside:avoid}
- #printout .ticks-print table{table-layout:fixed;font-size:8pt;text-align:center}
- #printout .ticks-print :is(td,th){padding:4px 1px}
-}

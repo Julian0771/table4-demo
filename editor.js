@@ -7,7 +7,7 @@ const sections=[
  ['10','Assessments','clipboard-list','Link each assessment to a PLO using the methods from item 8. Total weight must be 100%.'],
  ['11–15','Resources & more','files','List resources and references, then complete the curriculum and approval details.']
 ]
-let part=0,record,form,meta,version,editable,errors={},dirty=false,saveTimer,saving
+let selection=0,preview=false,part=0,record,form,meta,version,editable,errors={},dirty=false,saveTimer,saving
 const methods=(codes,d)=>codes.map(x=>d[x].split(' / ')[0]).join(', ')
 const domain=(plo,program=meta.program)=>plo==='6'?O.digital[program]:O.areas[plo-1]?.[2]
 const levelsFor=(plo,program=meta.program)=>O.levels[O.bands[plo]||domain(plo,program)]||[]
@@ -123,11 +123,16 @@ async function openRecord(id,at=0){
  window.scrollTo(0,0)
 }
 async function showVersion(v){
- const d=detailData
- record=v?await api('version',{id:d.id,v}):d
+ const d=detailData,request=++selection
+ const next=v?await api('version',{id:d.id,v}):d
+ if(d!==detailData||request!==selection)return
+ record=next;preview=!!v
  version=v;form=record.form;meta=record.meta;editable=canEdit()&&!v
  renderEditor()
  enter($(".record"));enter($(".editor,.workspace main > .guide"),45)
+}
+function reviewTime(t){
+ return t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'Pending'
 }
 function renderEditor(){
  const d=detailData,latest=d.history[0],rev=d.history.find(x=>x.v===version),comment=rev?.comment||(!version&&d.status==='Returned'?latest?.comment:'')
@@ -135,21 +140,52 @@ function renderEditor(){
  (editable?btn('Save draft','save','save')+btn('Submit','send','submitAsk','primary'):
  admin&&d.status==='Submitted'&&version===latest.v?btn('Review','clipboard-check','reviewAsk','primary'):
  !admin&&d.status==='Approved'&&version===latest.v?btn('Revise','pencil-line','reviseAsk','primary'):'')
- let top=`<div class="line backline"><button class="back" data-act="nav" data-id="${view}">${icon('arrow-left',16)} Back to ${navs().find(n=>n[0]===view)[2].toLowerCase()}</button><span id="saveState">${editable?(dirty?'Unsaved changes':'Draft workspace'):'Read only'}</span></div>
- <div class="heading record"><div><div class="line">${courseIcon(meta)}<h1>${esc(meta.name)}</h1>${pill(d.status)}</div>
+ let top=`<div class="line backline"><button class="back" data-act="nav" data-id="${view}">${icon('arrow-left',16)} Back to ${navs().find(n=>n[0]===view)[2].toLowerCase()}</button><span id="saveState">${preview?'Read only':editable?(dirty?'Unsaved changes':'Draft workspace'):'Read only'}</span></div>
+ <div class="heading record"><div><div class="line">${courseIcon(meta)}<h1>${esc(meta.name)}</h1>${version?'<span class="course-state">Course status '+pill(d.status)+'</span>':pill(d.status)}</div>
  <p>${esc(meta.code)} · ${esc(meta.program)} · Semester ${meta.semester} · ${esc(who(meta.owner).name)}</p></div><div class="actions">${tools}</div></div>`
- let pick=d.history.length?`<select id="version" aria-label="Record version">${canEdit()?opt(0,'Current draft',version):''}${d.history.map(h=>opt(h.v,'Version '+h.v+' · '+h.decision+' · '+shortDate(h.sent),version)).join('')}</select>`:''
- const side=admin&&d.status!=='Submitted'?btn('Reassign','user-round-pen','assignAsk'):''
- const info=`${pick||side?`<div class="actions versions">${pick}${side}</div>`:''}${comment?`<div class="notice feedback">${icon('message-square-text')}<div><b>Reviewer feedback</b><p>${esc(comment)}</p></div></div>`:''}`
- let body=form?`<div class="editor"><div class="panel steps">${sections.map(([num,title,ic],i)=>`<button data-act="part" data-id="${i}" class="${part===i?'current':''}">${icon(ic)}<span>${title}</span>${errors[i]?icon('circle-alert',16):`<small>${num}</small>`}</button>`).join('')}</div>
+ let pick=d.history.length?`<label class="version-picker">Viewing<select id="version" aria-label="Record version">${canEdit()?opt(0,'Current draft',version):''}${d.history.map(h=>opt(h.v,'Version '+h.v+' · '+h.decision,version)).join('')}</select></label>`:''
+ const side=admin&&d.status!=='Submitted'&&(!version||version===latest.v)?btn('Reassign','user-round-pen','assignAsk'):''
+ const audit=rev?`<div class="version-meta"><div><small>Version status</small>${pill(rev.decision)}</div><div><small>Submitted at</small>${reviewTime(rev.sent)}</div><div><small>Reviewed at</small>${reviewTime(rev.reviewed)}</div></div>`:''
+ const info=`${pick||side?`<div class="versions panel">${pick}${audit}${side}</div>`:''}${comment?`<div class="notice feedback">${icon('message-square-text',18)}<div><b>Reviewer feedback</b><p>${esc(comment)}</p></div></div>`:''}`
+ const switcher=form?`<div class="viewbar"><div class="view-tabs" role="group" aria-label="Record view">
+ ${['Table 4 preview','Section view'].map((label,i)=>`<button data-act="display" data-id="${i}" aria-pressed="${preview===(i===0)}">${icon(i?'list':'file-spreadsheet',16)}${label}</button>`).join('')}</div>
+ ${preview?'<label class="zoom">Zoom<select id="paperScale"><option value="1">Fit width</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></label>':''}</div>`:''
+ let body=preview?`<div class="paper-tray"><p role="status">Preparing Table 4…</p></div>`:form?`<div class="editor"><div class="panel steps">${sections.map(([num,title,ic],i)=>`<button data-act="part" data-id="${i}" class="${part===i?'current':''}">${icon(ic)}<span>${title}</span>${errors[i]?icon('circle-alert',16):`<small>${num}</small>`}</button>`).join('')}</div>
  <section class="panel sheet"><header><h2>${sections[part][1]}</h2><p>${sections[part][3]}</p></header>
  ${errors[part]?`<div class="warning">${errors[part].map(esc).join('<br>')}</div>`:''}
  <fieldset ${editable?'':'disabled'}>${[courseInfo,mapping,skills,learning,assessments,moreInfo][part]()}</fieldset>
  <div class="line bottom">${part?btn('Previous','chevron-left','part','secondary',idAttr(part-1)):'<span></span>'}${part<5?btn('Next section','chevron-right','part','primary',idAttr(part+1)):editable?btn('Submit for review','send','submitAsk','primary'):''}</div></section></div>`:
  `<article class="panel guide"><h2>Course assignment</h2><p>Draft content is private to the assigned coordinator. A submitted version will appear here for review.</p><div class="summary">${read('Course name · English',meta.name)}${read('Bahasa Melayu',meta.bm)}${read('Calculated credits',d.credits)}${read('Classification',meta.category)}</div><div class="person">${avatar(who(meta.owner))}<b>${esc(who(meta.owner).name)}</b><small>Assigned coordinator</small></div></article>`
- el.innerHTML=shell(top+info+body)
+ el.innerHTML=shell(top+info+switcher+body)
+ if(preview)loadPaper($('.paper-tray'),d.id,version)
  document.title=meta.code+' · Table 4'
  $('.steps .current')?.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+async function loadPaper(tray,id,v){
+ try{
+  const html=await previewDocument(id,v)
+  if(!tray.isConnected)return
+  const frame=document.createElement('iframe')
+  frame.title='Table 4 · '+meta.code+(v?' · Version '+v:' · Draft')
+  frame.className='form-paper'
+  const zoom=$('#paperScale')
+  frame.style.width=zoom.value*100+'%'
+  zoom.onchange=()=>{frame.style.width=zoom.value*100+'%'}
+  frame.onload=()=>{
+   const doc=frame.contentDocument
+   if(!doc?.body)return
+   const sync=()=>{frame.style.height=Math.ceil(doc.body.getBoundingClientRect().height)+'px'}
+   new ResizeObserver(sync).observe(doc.body)
+   sync()
+  }
+  frame.srcdoc=html
+  tray.replaceChildren(frame)
+ }catch(e){
+  if(tray.isConnected)tray.querySelector('p').textContent='Preview unavailable. '+e.message+' You can still use Section view.'
+ }
+}
+async function previewDocument(id,v){
+ return renderForm(meta,form)
 }
 function changed(){
  if(errors[part]){
@@ -217,6 +253,12 @@ function ask(type,title,body,action){
 async function editorAction(act,id,b){
  if(!detailData)return
  const d=detailData
+ if(act==='display'){
+  const next=id==='0'
+  if(preview===next||!(await flush()))return
+  preview=next;renderEditor()
+  return
+ }
  if(act==='pdf'){
   if(!(await flush()))return
   printTable4()
@@ -267,7 +309,7 @@ async function formSubmit(f,b){
  const result=await api(action,{...address(),...b,...(action==='submit'?{form}:{})})
  close()
  if(result.errors){
-  errors=result.errors;part=+Object.keys(errors)[0];renderEditor();window.scrollTo(0,0)
+  preview=false;errors=result.errors;part=+Object.keys(errors)[0];renderEditor();window.scrollTo(0,0)
   enter($('.sheet .warning'))
   notify('Check the highlighted sections before submitting.',true);return
  }

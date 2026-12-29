@@ -1,45 +1,79 @@
 'use strict'
-// Static Pages has no PDF service. Render the complete current version for Save as PDF.
+// Fill the blank, visible FORM grid with the selected browser record only.
+function renderForm(m,d){
+ const doc=new DOMParser().parseFromString(formLayout,'text/html')
+ const cell=id=>doc.getElementById(id)
+ const put=(id,value)=>{cell(id).textContent=value??''}
+ const pair=(id,en,bm)=>{
+  const line=doc.createElement('i')
+  line.textContent=en.trim()
+  cell(id).replaceChildren(line,(en.trim()&&bm.trim()?'\n':'')+bm.trim())
+ }
+ const t=totals(d)
+ pair('F5',m.name,m.bm)
+ pair('F8',d.en,d.bm)
+ Object.entries({F6:m.code,F7:m.category,I12:d.year,L12:m.semester,M12:d.remarks,F13:t.credits,F14:d.pre,
+  J50:d.other,X108:d.training?'√':'',K113:d.resources,K115:d.refs,K117:d.future,X117:d.excel,
+  K119:d.sdg,R119:d.sdg2,AA119:d.ai,O121:d.faculty,X121:d.senate}).forEach(([key,v])=>put(key,v))
+ d.staff.forEach((v,i)=>put('G'+(9+i),v))
+ d.skills.forEach((v,i)=>put('J'+(46+i),v))
+ d.clos.forEach((c,i)=>{
+  const n=i+1,label='CLO'+n+'/ HPK'+n
+  put('F'+(16+i),label);put('D'+(29+i),label)
+  const statement=(key,prefix)=>{
+   const tail=[c.level,c.plo?prefix+c.plo:''].filter(Boolean).join(', ')
+   return c[key]+(tail?' ('+tail+')':'')
+  }
+  pair('H'+(16+i),statement('en','PLO'),statement('bm','HPP'))
+  const area=O.areas[+c.plo-1]
+  if(area){
+   const col='FGHIJKLMNOP'[+c.plo-1]
+   put(col+(29+i),'√');put(col+'37',area[1])
+  }
+  for(const [col,codes,dict] of [['R',c.teach,O.teach],['W',c.assess,O.assess]]){
+   const target=cell(col+(29+i))
+   for(const code of codes){
+    if(!dict[code])continue
+    const [en,...bm]=dict[code].split(' / ')
+    const english=doc.createElement('i')
+    english.textContent=en
+    if(target.textContent)target.append('\n')
+    target.append(english,bm.length?' / '+bm.join(' / '):'')
+   }
+  }
+ })
+ const hours=rows=>+total(rows).toFixed(10)
+ const finals=d.assessments.filter(a=>a.kind==='Final')
+ const continuous=d.assessments.filter(a=>a.kind==='Continuous')
+ for(const [start,rows] of [[60,d.topics],[84,continuous],[92,finals]]){
+  const assessment=start!==60
+  rows.forEach((r,i)=>{
+   const row=start+i,links=r.plos?.map(x=>'PLO'+x).join(', ')
+   put('E'+row,assessment?(O.assess[r.method]||'')+(links?'\n'+links:''):r.title)
+   put('K'+row,assessment?Number(r.weight):d.clos.findIndex(c=>c.id===r.clo)+1||'')
+   r.h.forEach((v,j)=>put((assessment?'MQU':'MNOPQRSTU')[j]+row,v===''?'':Number(v)))
+   put('X'+row,hours([r]))
+  })
+ }
+ put('X81',hours(d.topics));put('X89',hours(continuous));put('X97',hours(finals))
+ put('X99',hours(d.assessments));put('X100',t.hours)
+ const physical=d.topics.reduce((v,r)=>v+r.h.slice(0,4).reduce((s,x)=>s+Number(x),0),0)+d.assessments.reduce((v,a)=>v+Number(a.h[0]),0)
+ const practical=j=>d.topics.reduce((v,r)=>v+Number(r.h[j]),0)
+ const other=t.hours-physical
+ for(const [id,v] of Object.entries({X101:physical,X103:other,X104:practical(2)+practical(6),X105:practical(2),X106:practical(6),Z107:other+practical(2)})){
+  put(id,t.hours?(100*v/t.hours).toFixed(2):'')
+ }
+ return '<!doctype html>'+doc.documentElement.outerHTML
+}
 function printTable4(){
- const d=form,m=meta,t=totals()
- const label=(codes,dict)=>codes.map(c=>dict[c]).join('\n')
- const val=x=>esc(x==null||x===''?'—':x)
- const text=(en,bm)=>`<i>${val(en)}</i><br>${val(bm)}`
- const row=(name,html)=>`<tr><th style="width:30%">${name}</th><td>${html}</td></tr>`
- const table=(head,rows)=>`<table><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${val(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
- const title=`<header><strong>${val(m.code)} · ${val(m.name)}</strong><span>${val(m.session)} · ${version?'Version '+version:'Draft'} · Demo</span></header>`
- const clos=d.clos.map((c,i)=>row('CLO'+(i+1)+' / HPK'+(i+1),text(c.en,c.bm)+`<br><b>${val(c.level)} · ${c.plo?'PLO'+val(c.plo):'—'}</b>`)).join('')
- const ticks=d.clos.map((c,i)=>[i+1,...O.areas.map((a,j)=>+c.plo===j+1?'✓':' '),O.areas[c.plo-1]?.[1]])
- const topic=r=>d.clos.findIndex(c=>c.id===r.clo)+1||'—'
- const hours=r=>+total([r]).toFixed(4)
- const article=document.createElement('article')
- article.id='printout'
- article.innerHTML=`<section>${title}
- <h2>Table 4 · Summary of Course Information / Ringkasan Maklumat Kursus</h2>
- <table>${row('1 · Course / Kursus',text(m.name,m.bm)+'<br>'+val(m.code)+' · '+val(m.category)+' · '+val(m.program))}
- ${row('2 · Synopsis / Sinopsis',text(d.en,d.bm))}
- ${row('3 · Academic staff / Staf akademik',val(d.staff.join('\n')))}
- ${row('4 · Offering / Penawaran','Year '+val(d.year)+' · Semester '+val(m.semester)+(d.remarks?' · '+val(d.remarks):''))}
- ${row('5 · Credits / Nilai kredit',`<b>${t.credits}</b> · ${t.hours} SLT hours · ${t.base} hours per credit`)}
- ${row('6 · Prerequisites / Prasyarat',val(d.pre))}</table>
- <h3>7 · Course learning outcomes / Hasil pembelajaran kursus</h3><table>${clos}</table>
- <h3>8 · CLO–PLO mapping / Pemetaan HPK–HPP</h3>
- <div class="ticks-print">${table(['CLO',...O.areas.map((_,i)=>'PLO'+(i+1)),'MQF'],ticks)}</div>
- ${table(['CLO','Teaching methods / Kaedah pengajaran','Assessment methods / Kaedah pentaksiran'],d.clos.map((c,i)=>[i+1,label(c.teach,O.teach),label(c.assess,O.assess)]))}
- </section><section>${title}
- <table>${row('9 · Transferable skills / Kemahiran boleh pindah',val([...d.skills,d.other].filter(Boolean).join('\n')))}</table>
- <h3>10 · Student learning time / Masa pembelajaran pelajar</h3>
- Physical and online hours are shown in the order Lecture / Tutorial / Practical / Other.
- ${table(['Course content / Kandungan','CLO','Physical','Online','Self','SLT'],d.topics.map(r=>[r.title,topic(r),r.h.slice(0,4).map(Number).join(' / '),r.h.slice(4,8).map(Number).join(' / '),+r.h[8],hours(r)]))}
- ${table(['Assessment','Method / Kaedah','PLO','Weight %','Physical','Online','Self','SLT'],['Continuous','Final'].flatMap(k=>d.assessments.filter(r=>r.kind===k).map(r=>[k,O.assess[r.method],r.plos.map(p=>'PLO'+p).join(', '),r.weight,...r.h.map(Number),hours(r)])))}
- <strong>Teaching ${t.topics} h · Assessments ${t.assess} h · Weight ${t.weight}% · Total SLT ${t.hours} h · Credits ${t.credits}</strong>
- <table>${row('11 · Special requirements / Keperluan khas',val(d.resources))}
- ${row('12 · References / Rujukan',val(d.refs))}
- ${row('13 · Curriculum / Kurikulum',val(d.future)+'<br>EXCEL · '+val(d.excel))}
- ${row('14 · SDG / AI',val([d.sdg,d.sdg2].filter(Boolean).join('\n'))+'<br>AI · '+val(d.ai))}
- ${row('15 · Approval / Kelulusan','Faculty · '+val(d.faculty)+'<br>Senate · '+val(d.senate))}</table></section>`
- document.querySelector('#printout')?.remove()
- document.body.append(article)
- window.addEventListener('afterprint',()=>article.remove(),{once:true})
- window.print()
+ const frame=document.createElement('iframe')
+ frame.title='Table 4 print view'
+ frame.style.cssText='position:fixed;left:-2000px;top:0;border:0;width:794px;height:1123px'
+ frame.onload=()=>{
+  const w=frame.contentWindow
+  w.addEventListener('afterprint',()=>setTimeout(()=>frame.remove(),0),{once:true})
+  w.print()
+ }
+ frame.srcdoc=renderForm(meta,form)
+ document.body.append(frame)
 }
