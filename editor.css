@@ -1,0 +1,60 @@
+.line,.actions{gap:12px;flex-wrap:wrap}
+.line{justify-content:space-between}
+.actions{gap:9px}
+.backline{color:var(--muted);font-size:13px;margin-bottom:21px}
+.back:hover{color:var(--teal)}
+.record{flex-wrap:wrap;gap:18px}
+.record .line{justify-content:flex-start;gap:14px}
+.record h1{font-size:27px;overflow-wrap:anywhere}
+.record>div{min-width:0}
+.versions{margin-bottom:18px}.versions select{width:auto;max-width:100%}
+.editor{display:grid;align-items:start;grid-template-columns:230px minmax(0,1fr);gap:21px}
+.steps{display:grid;padding:9px;position:sticky;top:14px;gap:3px}
+.steps button{justify-content:flex-start;border-radius:8px;padding:14px 11px;color:#526377;font-size:13px;white-space:nowrap}
+.steps button>*:last-child{margin-left:auto}
+.steps button>.icon:last-child{color:#c34c32}
+.steps button:hover{background:var(--bg)}
+.steps button.current{background:#e4f6f2;color:#06786a}
+.steps button.current small{color:inherit}
+.sheet{padding:25px 28px}
+.sheet>header{border-bottom:1px solid var(--line);padding-bottom:19px;margin-bottom:22px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset>h3,fieldset>.line{margin:26px 0 13px}
+fieldset>*:first-child{margin-top:0}
+fieldset:disabled :is(textarea,input,select){opacity:1;background:#f8fafc;color:#425367}
+fieldset:disabled textarea{field-sizing:content;height:auto;min-height:70px}
+fieldset:disabled .checks label:not(:has(:checked)){display:none}
+fieldset label{align-content:start}
+fieldset h4{margin:16px 0 9px;font-size:13px;font-weight:600}
+.bottom{margin-top:25px;padding-top:18px;border-top:1px solid var(--line)}
+.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;padding:19px;background:#f5f8fa;border-radius:10px;margin-bottom:22px}
+.read{display:grid;align-content:center;gap:5px;overflow-wrap:anywhere}
+.slt{grid-template-columns:repeat(4,1fr)}
+.slt strong{font-size:17px}
+.staff-row{display:flex;align-items:center;gap:8px;margin:9px 0}
+.notice,.warning{background:#ebf8f5;color:#126559;line-height:1.55;border-radius:9px;padding:15px}
+.notice{display:flex;align-items:center;gap:12px}
+.notice button{margin-left:auto}
+.warning,.feedback{background:#fff3df;color:#99571e;margin-bottom:18px}
+.feedback p{white-space:pre-line;color:inherit;overflow-wrap:anywhere}
+.subpanel{margin:15px 0;padding:18px;border:1px solid var(--line);border-radius:10px}
+.subpanel .line{margin-bottom:13px}
+.tag{color:var(--teal)}
+.matrix{margin:16px 0;font-size:13px}
+.ticks{font-size:12px;white-space:nowrap}
+.ticks td,.ticks th{text-align:center;padding:10px 4px}
+.ticks th{font-size:10px}
+.ticks .icon{color:var(--teal);stroke-width:3}
+.checks{display:flex;gap:9px;flex-wrap:wrap}
+.checks label,.tick{display:flex;align-items:center;gap:8px;font-weight:500}
+.checks label{padding:9px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.checks label:has(:checked){background:#eafaef;border-color:#90d5c8;color:#096252}
+input[type=checkbox]{min-height:0;width:16px;height:16px;margin:0;accent-color:var(--teal);flex:none}
+.hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.25fr;gap:10px;margin-top:17px}
+.hours label{font-size:12px}
+.hours label:last-child{grid-area:1/5/3/6;align-self:center}
+.assess-row{display:grid;grid-template-columns:1.75fr 1fr 1fr 1fr 1.18fr auto;gap:9px;align-items:end;padding:14px 0;border-top:1px solid var(--line)}
+.assess-row label{font-size:12px}
+.assess-row input,.hours input{padding:8px}
+@media(max-width:1230px){.editor{grid-template-columns:minmax(0,1fr);gap:14px}.steps{display:flex;position:static;overflow:auto}.steps button{padding:11px}.steps small{display:none}}
+@media(max-width:790px){.staff-row,.notice,.guide .person{flex-wrap:wrap}.staff-row input{width:75%;flex:1}.sheet{padding:17px}.record h1{font-size:22px}.actions .btn{padding:0 10px}.summary{padding:14px}.slt,.hours,.assess-row{grid-template-columns:1fr 1fr}.assess-row label:first-child,.hours label:last-child{grid-column:1/-1;grid-row:auto}.subpanel{padding:12px}.steps button{padding:10px}.bottom .btn{padding:0 9px;font-size:12px}.steps{margin:0 -3px}.profile .avatar{width:32px;height:32px}.record .line{gap:10px}.dialog-body{padding:15px} .line h3{font-size:15px}}
