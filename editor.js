@@ -127,6 +127,7 @@ async function showVersion(v){
  record=v?await api('version',{id:d.id,v}):d
  version=v;form=record.form;meta=record.meta;editable=canEdit()&&!v
  renderEditor()
+ enter($(".record"));enter($(".editor,.workspace main > .guide"),45)
 }
 function renderEditor(){
  const d=detailData,latest=d.history[0],rev=d.history.find(x=>x.v===version),comment=rev?.comment||(!version&&d.status==='Returned'?latest?.comment:'')
@@ -223,7 +224,10 @@ async function editorAction(act,id,b){
  }
  if(act==='part'){
   if(!(await flush()))return
-  part=+id;renderEditor();window.scrollTo(0,0);return
+  const direction=Math.sign(+id-part)
+  part=+id;renderEditor();window.scrollTo(0,0)
+  if(direction)enter($('.sheet'),0,direction*12,0)
+  return
  }
  if(act==='assignAsk')return ask('assign','Reassign course',`<label>Coordinator<select name="owner">${options(ownerOptions(),d.meta.owner)}</select></label>`,'Assign')
  if(act==='reviewAsk')return ask('review','Review version '+version,`<label>Decision<select name="decision">${options([['Approved','Approve'],['Returned','Return for changes']])}</select></label><br><label>Comments<textarea rows="4" name="comment" placeholder="Required when returning a record"></textarea></label>`,'Confirm decision')
@@ -252,7 +256,9 @@ async function editorAction(act,id,b){
  changed();renderEditor()
  if(act.endsWith('Add')){
   const list=$$(({cloAdd:'.subpanel textarea[data-key$=".en"]',staffAdd:'.staff-row input',topicAdd:'.subpanel input[data-key$=".title"]',assessAdd:`[data-key="assessments.${form.assessments.length-1}.method"]`})[act])
-  list.at(-1)?.focus()
+  const added=list.at(-1)
+  added?.focus()
+  enter(added?.closest('.subpanel,.staff-row,.assessment-block'))
  }
 }
 async function formSubmit(f,b){
@@ -262,6 +268,7 @@ async function formSubmit(f,b){
  close()
  if(result.errors){
   errors=result.errors;part=+Object.keys(errors)[0];renderEditor();window.scrollTo(0,0)
+  enter($('.sheet .warning'))
   notify('Check the highlighted sections before submitting.',true);return
  }
  await refresh();await openRecord(detailData.id,part)

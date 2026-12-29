@@ -56,10 +56,55 @@ const titles={home:'Course overview',courses:'Course register',queue:'Review que
 function heading(title,sub,action=''){return `<div class="heading"><div><h1>${esc(title)}</h1><p>${sub}</p></div>${action}</div>`}
 function resetFilter(){query='';filter='';semester='';page=1;sort='';owner=''}
 async function refresh(){courses=(await api('list')).courses}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function motion(node,frames,duration=240,delay=0){
+ if(!node?.animate||reducedMotion.matches)return
+ node.animate(frames,{duration,delay,easing:'cubic-bezier(.2,.75,.25,1)',fill:'backwards'})
+}
+function enter(node,delay=0,x=0,y=9){
+ motion(node,[{opacity:0,translate:`${x}px ${y}px`},{opacity:1,translate:'0 0'}],260,delay)
+}
+function revealPage(){
+ enter($('.workspace main > .heading'))
+ $$('.metric,.staff-grid > article').forEach((card,i)=>enter(card,35+i*40))
+ enter($('.register,.workspace main > .guide'),$('.stats')?125:55)
+ $$('.progress i').forEach((bar,i)=>motion(bar,[{scale:'0 1'},{scale:'1 1'}],410,150+22*i))
+}
+function selectStatus(next,fromCard=false){
+ const old=$('.metric.focused')
+ filter=next;page=1
+ if(fromCard){
+  semester='';query='';owner=''
+  $('.register').outerHTML=register()
+ }else $('#status').value=next
+ for(const button of $$('.metric')){
+  const on=button.dataset.id===next
+  button.classList.toggle('focused',on)
+  button.setAttribute('aria-pressed',String(on))
+ }
+ const active=$('.metric.focused')
+ if(active&&old!==active){
+  if(old)motion($('.stat-mark',active),[
+   {translate:`${old.offsetLeft-active.offsetLeft}px ${old.offsetTop-active.offsetTop}px`},
+   {translate:'0 0'}
+  ],310)
+  motion($('.badge',active),[{scale:'.88'},{scale:'1.07',offset:.65},{scale:'1'}],290)
+ }
+ paintRows()
+ enter($('#rows'),0,0,6)
+}
 async function navigate(to,carry={}){
  if(detailData && !(await flush()))return
  detailData=null;view=to;resetFilter();filter=carry.filter||'';owner=carry.owner||''
- await refresh();draw();window.scrollTo(0,0);document.body.classList.remove('nav-open')
+ await refresh()
+ const signingIn=!!$('#login')
+ function render(){
+  draw();window.scrollTo(0,0);document.body.classList.remove('nav-open')
+  revealPage()
+ }
+ if(signingIn&&document.startViewTransition&&!reducedMotion.matches){
+  await document.startViewTransition(render).updateCallbackDone
+ }else render()
 }
 function scoped(){
  return courses.filter(c=>c.session===academic)
@@ -71,8 +116,8 @@ function stats(){
  [admin?'Pending review':'Submitted','clock-3','violet','Submitted'],['Approved','circle-check-big','mint','Approved']
  ].map(([title,ic,color,status])=>{
  let n=rows.filter(c=>!status||c.status===status).length
- return `<button class="metric ${filter&&filter===status?'focused':''}" data-act="stat" data-id="${status}">
- <span class="badge ${color}">${icon(ic,23)}</span><span class="stack"><span class="stat-label">${title}</span><b>${n}</b></span></button>`
+ return `<button class="metric ${filter===status?'focused':''}" aria-pressed="${filter===status}" data-act="stat" data-id="${status}">
+ <span aria-hidden="true" class="stat-mark"></span><span class="badge ${color}">${icon(ic,23)}</span><span class="stack"><span class="stat-label">${title}</span><b>${n}</b></span></button>`
  }).join('')}</div>`
 }
 function filterBox(id,t,opts,val,ic=''){
@@ -271,6 +316,7 @@ document.addEventListener('submit',async e=>{
   catch(err){
    if(!$('#loginError'))throw err
    $('#loginError').textContent=err.message
+   motion($('#loginPassword').parentElement,[{translate:'0'},{translate:'-5px'},{translate:'4px'},{translate:'-2px'},{translate:'0'}],280)
    $('#loginPassword').select()
   }
  }else if(f.id==='newCourse'){
@@ -296,12 +342,15 @@ document.addEventListener('click',async e=>{
  if(detailData&&!(await flush()))return
  await start('logout');close()
  break
- case 'stat':filter=filter===id?'':id;semester='';query='';owner='';page=1;draw();break
+ case 'stat':selectStatus(filter===id?'':id,true);break
  case 'byStaff':await navigate('courses',{owner:id});break
  case 'more':more();break
- case 'prev':page--;paintRows();break
- case 'next':page++;paintRows();break
- case 'page':page=+id;paintRows();break
+ case 'prev':case 'next':case 'page':{
+  const target=act==='page'?+id:page+(act==='next'?1:-1)
+  if(target===page)return
+  const direction=Math.sign(target-page)
+  page=target;paintRows();enter($('#rows'),0,10*direction,0);break
+ }
  case 'sort':sort=(sort==='+'+id?'-':'+')+id;page=1;paintRows();break
  case 'open':if(detailData&&!(await flush()))return;close();await openRecord(id);break
  default:await editorAction(act,id,b)
@@ -313,8 +362,8 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',e=>{
  const {id,value}=e.target
- if(id==='academic'){academic=value;resetFilter();draw()}
- if(id==='semester'){semester=value;page=1;paintRows()}
- if(id==='status'){filter=value;page=1;draw()}
+ if(id==='academic'){academic=value;resetFilter();draw();revealPage()}
+ if(id==='semester'){semester=value;page=1;paintRows();enter($('#rows'))}
+ if(id==='status')selectStatus(value)
 })
 window.addEventListener('DOMContentLoaded',()=>start().catch(e=>notify(e.message,true)))
