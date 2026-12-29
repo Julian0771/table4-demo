@@ -1,13 +1,13 @@
 'use strict'
 // The hosted demonstration keeps its own data per browser and simulates both roles.
 const api = (() => {
- const storeKey='ukm-table4-demo:v1', profileKey=storeKey+':profile'
+ const storeKey='ukm-table4-demo:v1', profileKey=storeKey+':login'
  const {users,opts,blank}=demoSeed
  const clone=x=>JSON.parse(JSON.stringify(x))
  const check=(condition,msg='This course is unavailable for the selected profile.')=>{
   if(!condition)throw new Error(msg)
  }
- let current='admin',memory=null,persistent=true
+ let current=null,memory=null,persistent=true
  try {
   current=sessionStorage.getItem(profileKey)||current
   localStorage.setItem(storeKey+':check','1')
@@ -109,10 +109,14 @@ const api = (() => {
   return 10*(checks+[f.clos.length,f.topics.length,f.assessments.length,f.en&&f.bm].filter(Boolean).length)
  }
  return async function api(action,b={}){
-  if(['start','demo','logout'].includes(action)){
-   if(action!=='start'){
-    current=action==='logout'?'signedout':b.user
+  if(['start','login','logout'].includes(action)){
+   if(action==='login'){
+    check(users.some(u=>u.id===b.user)&&b.password==='password','Incorrect account ID or password.')
+    current=b.user
     try{sessionStorage.setItem(profileKey,current)}catch{}
+   }else if(action==='logout'){
+    current=null
+    try{sessionStorage.removeItem(profileKey)}catch{}
    }
    return {user:current,users,opts}
   }

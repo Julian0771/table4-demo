@@ -145,7 +145,7 @@ function renderEditor(){
  ${errors[part]?`<div class="warning">${errors[part].map(esc).join('<br>')}</div>`:''}
  <fieldset ${editable?'':'disabled'}>${[courseInfo,mapping,skills,learning,assessments,moreInfo][part]()}</fieldset>
  <div class="line bottom">${part?btn('Previous','chevron-left','part','secondary',idAttr(part-1)):'<span></span>'}${part<5?btn('Next section','chevron-right','part','primary',idAttr(part+1)):editable?btn('Submit for review','send','submitAsk','primary'):''}</div></section></div>`:
- `<article class="panel guide"><h2>Course assignment</h2><p>Draft content is private to the assigned coordinator. A submitted version will appear here for review.</p><div class="summary">${read('Course name · English',meta.name)}${read('Bahasa Melayu',meta.bm)}${read('Calculated credits',d.credits)}${read('Classification',meta.category)}</div><div class="person">${avatar(who(meta.owner))}<b>${esc(who(meta.owner).name)}</b>${btn('Switch to coordinator','arrow-left-right','switch','primary',idAttr(meta.owner))}</div></article>`
+ `<article class="panel guide"><h2>Course assignment</h2><p>Draft content is private to the assigned coordinator. A submitted version will appear here for review.</p><div class="summary">${read('Course name · English',meta.name)}${read('Bahasa Melayu',meta.bm)}${read('Calculated credits',d.credits)}${read('Classification',meta.category)}</div><div class="person">${avatar(who(meta.owner))}<b>${esc(who(meta.owner).name)}</b><small>Assigned coordinator</small></div></article>`
  el.innerHTML=shell(top+info+body)
  document.title=meta.code+' · Table 4'
  $('.steps .current')?.scrollIntoView({block:'nearest',inline:'nearest'})

@@ -135,9 +135,55 @@ dialog footer{border:0;border-top:1px solid var(--line);gap:9px;justify-content:
 .choice{justify-content:flex-start;width:100%;padding:12px;gap:14px;border-radius:9px}
 .choice>.icon{margin-left:auto;color:var(--teal)}
 .choice:hover{background:var(--bg)}
-.signin{padding:4vh 16px;display:grid;place-items:center;min-height:100vh;background:var(--nav)}
-.signin section{padding:26px;max-width:420px;width:100%}
-.signin .brand{padding:0;background:var(--nav);margin:-26px -26px 24px;color:white;justify-content:center;border-radius:12px 12px 0 0}
+.signin{display:grid;grid-template-columns:44% 1fr;min-height:100vh;min-height:100dvh;background:white;padding:0;max-width:none}
+.signin-cover{background:#102335 url(./campus.svg) center 68%/100% auto no-repeat;color:white;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(36px,7vh,90px) 12%;position:relative;isolation:isolate}
+.signin-cover .brand{padding:0;min-height:0;font-size:clamp(32px,3vw,48px);letter-spacing:-1.5px;gap:15px}
+.signin-cover .brand img{width:1.27em;height:auto}
+.school{display:grid;gap:5px;color:#bed2df;font-size:16px}
+.school b{font-size:19px;letter-spacing:2px;color:white}
+.signin-main{display:grid;align-items:center;justify-items:center;padding:44px 32px;min-width:0}
+#login{width:min(100%,396px);min-width:0}
+#login h1{font-size:36px;letter-spacing:-1.15px;font-weight:670}
+#login p{margin:9px 0 34px;font-size:16px}
+#login label{font-size:14px;margin:20px 0 8px}
+.account-picker{position:relative}
+.login-field{display:flex;gap:11px;align-items:center;padding-left:15px;color:var(--muted);border:1px solid #cfdae3;border-radius:10px;background:white;box-shadow:0 2px 3px #14263a05}
+.login-field:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px #24a38b1a}
+.login-field input{border:0;flex:1;padding:0;min-height:50px;box-shadow:none;background:transparent;font-size:16px}
+.login-field input:focus{box-shadow:none}
+.login-field input::placeholder{color:#78879a;font-size:15px}
+.login-field input::-ms-reveal{display:none}
+.login-field button{width:44px;min-height:48px;color:var(--muted);border-radius:8px}
+.login-field button:hover,.login-field button[aria-expanded=true],.login-field button[aria-pressed=true]{color:var(--teal)}
+#toggleAccounts .icon{transition:transform .2s ease}
+#toggleAccounts[aria-expanded=true] .icon{transform:rotate(180deg)}
+#roleLabel:empty{display:none}
+#roleLabel,.account-role{color:#12695e;background:#e8f6f2;padding:3px 8px;font-size:12px;border-radius:6px;font-weight:600}
+#accounts{position:absolute;z-index:3;width:100%;top:calc(100% + 6px);padding:5px;background:white;border:1px solid #dae4eb;box-shadow:0 14px 44px #09293e21;border-radius:12px;max-height:min(355px,48dvh);overflow-y:auto}
+#accounts [role=option]{display:flex;align-items:center;gap:11px;padding:8px 10px;cursor:pointer;border-radius:7px}
+#accounts [role=option]:hover,#accounts .highlight{background:#eff7f7}
+#accounts .stack{flex:1;gap:0}
+#accounts .stack b{font-size:15px}
+#accounts .account-role{background:transparent;padding:0;color:#546780}
+#accounts [role=option]:first-child .account-role{color:#067769}
+#loginError:not(:empty){font-size:14px;color:#ac3327;margin-top:12px}
+#login .sign-in-btn{width:100%;min-height:50px;margin-top:28px;border-radius:10px;font-size:16px;gap:10px}
+@media(max-width:740px){
+ .signin{display:block}
+ .signin-cover{padding:24px max(6%,calc((100% - 396px)/2));background-size:220px auto;background-position:right 45%;gap:20px}
+ .signin-cover .brand{font-size:26px;gap:9px}
+ .school{display:flex;font-size:12px;gap:8px;color:white}
+ .school b{font-size:12px;letter-spacing:1px}
+ .signin-main{padding:42px 6% 62px}
+ #login h1{font-size:30px}
+ #login p{margin:6px 0 27px;font-size:15px}
+ #accounts{max-height:min(352px,47dvh)}
+ .login-field{gap:7px;padding-left:12px}
+}
+@media(max-height:650px) and (min-width:741px){
+ .signin-cover{background-size:auto 80%}
+ #accounts{max-height:42dvh}
+}
 #toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,20px);opacity:0;transition:.2s;pointer-events:none;background:var(--nav);box-shadow:0 5px 20px #10233430;color:white;border-radius:10px;padding:14px 22px;z-index:10}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.bad{background:#943b36}

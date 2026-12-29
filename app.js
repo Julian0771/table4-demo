@@ -49,8 +49,8 @@ function shell(content,title){
  <div class="push"></div>
  <div class="session">${icon('calendar-days',17)}<select title="Academic session" id="academic" aria-label="Academic session" ${detailData?'disabled':''}>${options(sessions(),academic)}</select>${icon('chevron-down',14)}</div>
  <div class="bell">${ib('bell','Notifications','notifications')}${queue().length?'<i></i>':''}</div>
- <button class="profile" data-act="account" aria-label="Account and demo profiles">${avatar(user)}<span class="stack"><b>${esc(user.name)}</b><small>${user.role}</small></span>${icon('chevron-down',16)}</button>
- </header><div class="demo-note"><span><b>Interactive demo</b> · Changes stay in this browser. Use sample data only.</span><button data-act="account">Switch profile ${icon('arrow-left-right',14)}</button></div><main>${content}</main></div></div>`
+ <button class="profile" data-act="account" aria-label="My account">${avatar(user)}<span class="stack"><b>${esc(user.name)}</b><small>${user.role}</small></span>${icon('chevron-down',16)}</button>
+ </header><div class="demo-note"><span><b>Interactive demo</b> · Changes stay in this browser. Use sample data only.</span><button data-act="logout">Sign out ${icon('log-out',14)}</button></div><main>${content}</main></div></div>`
 }
 const titles={home:'Course overview',courses:'Course register',queue:'Review queue',staff:'Coordinators',guide:'Form guide'}
 function heading(title,sub,action=''){return `<div class="heading"><div><h1>${esc(title)}</h1><p>${sub}</p></div>${action}</div>`}
@@ -137,13 +137,108 @@ function guide(){
  <p>Source · UKM Panduan Pemetaan HPP–HPK, pp. 1–3. Digital skills use one dominant domain per programme. Confirm the programme choice before selecting its taxonomy level.</p></article>`
 }
 function accountBox(){
- show(dialogTitle('Switch demo profile')+`<div class="dialog-body"><p>This demo uses fictional courses and accounts. Changes stay in this browser. Switch profiles here to try both roles.</p>${choices()}</div><footer>${btn('Sign out','log-out','logout')}</footer>`)
+ show(dialogTitle('My account')+`<div class="dialog-body"><div class="person">${avatar(user)}<span class="stack"><b>${esc(user.name)}</b><small>${esc(user.id)} · ${esc(user.role)}</small></span></div></div><footer>${btn('Sign out','log-out','logout','primary')}</footer>`)
 }
-function choices(){return users.map(u=>`<button class="choice" data-act="switch" data-id="${u.id}">${avatar(u)}<span class="stack"><b>${u.name}</b><small>${u.role}</small></span>${icon(user===u?'check':'chevron-right',18)}</button>`).join('')}
-async function start(action='start',id){
- let data=await api(action,{user:id})
+function signIn(){
+ document.title='Sign in · Table 4'
+ document.body.classList.remove('nav-open')
+ el.innerHTML=`<main class="signin">
+  <div class="signin-cover">
+   ${brand()}
+   <div class="school"><b>FTSM</b><span>Universiti Kebangsaan Malaysia</span></div>
+  </div>
+  <div class="signin-main"><form id="login">
+   <h1>Sign in</h1>
+   <p>Access your Table 4 workspace.</p>
+   <label for="accountId">Account ID</label>
+   <div class="account-picker">
+    <div class="login-field">${icon('user-round',19)}
+     <input id="accountId" name="user" type="text" autocomplete="username" required autocapitalize="none" spellcheck="false" placeholder="Select or enter your ID" role="combobox" aria-controls="accounts" aria-expanded="false" aria-autocomplete="none">
+     <span id="roleLabel"></span><button type="button" id="toggleAccounts" aria-label="Show accounts" aria-controls="accounts" aria-expanded="false">${icon('chevron-down',19)}</button>
+    </div>
+    <div id="accounts" role="listbox" aria-label="Accounts" hidden>${users.map((u,i)=>`<div id="account-${i}" role="option" aria-selected="false">${avatar(u)}<span class="stack"><b>${esc(u.id)}</b><small>${esc(u.name)}</small></span><span class="account-role">${esc(u.role)}</span></div>`).join('')}</div>
+   </div>
+   <label for="loginPassword">Password</label>
+   <div class="login-field">
+    <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
+    <input id="loginPassword" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+    <button type="button" id="showPassword" aria-label="Show password" aria-pressed="false">${icon('eye',19)}</button>
+   </div>
+   <div id="loginError" role="alert"></div>
+   <button class="btn primary sign-in-btn" type="submit">Sign in ${icon('arrow-right',18)}</button>
+  </form></div>
+ </main>`
+ const input=$('#accountId'),pass=$('#loginPassword'),list=$('#accounts'),toggle=$('#toggleAccounts'),picker=$('.account-picker')
+ let active=-1
+ function highlight(index){
+  active=index
+  Array.from(list.children).forEach((o,i)=>o.classList.toggle('highlight',i===index))
+  if(index<0)input.removeAttribute('aria-activedescendant')
+  else{
+   const option=list.children[index]
+   input.setAttribute('aria-activedescendant',option.id)
+   option.scrollIntoView({block:'nearest'})
+  }
+ }
+ function expand(open){
+  list.hidden=!open
+  for(const control of [input,toggle])control.setAttribute('aria-expanded',String(open))
+  toggle.setAttribute('aria-label',open?'Hide accounts':'Show accounts')
+  if(open){
+   if(!window.matchMedia('(pointer: coarse)').matches)input.focus({preventScroll:true})
+   list.scrollTop=0
+  }
+  highlight(open?users.indexOf(who(input.value.trim())):-1)
+ }
+ function identify(){
+  const selected=who(input.value.trim())
+  $('#roleLabel').textContent=selected?.role||''
+  Array.from(list.children).forEach((o,i)=>o.setAttribute('aria-selected',String(users[i]===selected)))
+  $('#loginError').textContent=''
+ }
+ function selectAccount(i){
+  input.value=users[i].id
+  identify();expand(false);pass.focus()
+ }
+ toggle.onmousedown=e=>e.preventDefault()
+ toggle.onclick=()=>{
+  expand(list.hidden)
+  if(!list.hidden&&document.activeElement!==input)toggle.focus({preventScroll:true})
+ }
+ input.onclick=()=>expand(true)
+ input.oninput=()=>{identify();expand(false)}
+ input.onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault()
+   if(list.hidden)expand(true)
+   highlight(active<0?(e.key==='ArrowDown'?0:users.length-1):(active+(e.key==='ArrowDown'?1:-1)+users.length)%users.length)
+  }else if(!list.hidden&&e.key==='Enter'&&active>=0){e.preventDefault();selectAccount(active)}
+  else if(e.key==='Escape'||e.key==='Tab')expand(false)
+ }
+ list.onmousedown=e=>e.preventDefault()
+ list.onclick=e=>{
+  const option=e.target.closest('[role=option]')
+  if(option)selectAccount(Array.from(list.children).indexOf(option))
+ }
+ $('.signin').addEventListener('pointerdown',e=>{
+  if(!picker.contains(e.target))expand(false)
+ })
+ toggle.onkeydown=e=>{if(e.key==='Escape'||e.key==='Tab')expand(false)}
+ pass.oninput=()=>{$('#loginError').textContent=''}
+ $('#showPassword').onclick=e=>{
+  const reveal=pass.type==='password'
+  pass.type=reveal?'text':'password'
+  e.currentTarget.setAttribute('aria-pressed',String(reveal))
+  e.currentTarget.setAttribute('aria-label',reveal?'Hide password':'Show password')
+ }
+}
+async function start(action='start',credentials={}){
+ const data=await api(action,credentials)
  O=data.opts;users=data.users;user=who(data.user);admin=user?.id==='admin'
- if(!user){el.innerHTML=`<div class="signin"><section class="panel">${brand()}<h2>Choose a demo profile</h2><p>FTSM · Browser demo</p>${choices()}</section></div>`;return}
+ if(!user){
+  courses=[];detailData=null;academic='2026/2027'
+  signIn();return
+ }
  await navigate('home')
 }
 function newCourse(){
@@ -171,7 +266,14 @@ document.addEventListener('submit',async e=>{
  const f=e.target, b=Object.fromEntries(new FormData(f)),submit=e.submitter
  if(submit)submit.disabled=true
  try{
- if(f.id==='newCourse'){
+ if(f.id==='login'){
+  try{await start('login',{user:b.user.trim(),password:b.password})}
+  catch(err){
+   if(!$('#loginError'))throw err
+   $('#loginError').textContent=err.message
+   $('#loginPassword').select()
+  }
+ }else if(f.id==='newCourse'){
   let {id}=await api('create',b);close();academic=b.session;await navigate('home');sort='';page=Math.ceil(scoped().length/6);paintRows();notify('Course assigned to '+who(b.owner).name)
  }else if(f.id==='more'){owner=b.owner;page=1;close();draw()}
  else await formSubmit(f,b)
@@ -190,13 +292,10 @@ document.addEventListener('click',async e=>{
  case 'clear':close();resetFilter();draw();break
  case 'account':accountBox();break
  case 'notifications':notifications();break
- case 'switch':case 'logout':{
+ case 'logout':
  if(detailData&&!(await flush()))return
- const next=act==='switch'&&!modal.open&&detailData?.meta.owner===id?detailData.id:null
- detailData=null;await start(act==='switch'?'demo':'logout',id);close()
- if(next)await openRecord(next)
+ await start('logout');close()
  break
- }
  case 'stat':filter=filter===id?'':id;semester='';query='';owner='';page=1;draw();break
  case 'byStaff':await navigate('courses',{owner:id});break
  case 'more':more();break
