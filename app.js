@@ -132,7 +132,7 @@ function guide(){
  return `<article class="panel guide"><h2>Preparing a course record</h2>
  <p>Administrators add a course and assign a coordinator. The coordinator can save an incomplete draft, switch sections and review the bilingual form before submission. Only submitted versions are shared for review.</p>
  <div class="guide-grid">${sections.map((s,i)=>`<div><strong>${s[0]} · ${s[1]}</strong><p>${s[3]}</p></div>`).join('')}</div>
- <h2>PLO mapping guide</h2><p>Choose a programme learning outcome for each CLO. This demo uses one PLO per CLO. Select one or more methods from the corresponding row. The MQF cluster is automatic.</p>
+ <h2>PLO mapping guide</h2><p>Map each CLO to exactly one PLO. PLO1 uses LOTS (C1–C3). PLO2 and PLO7 use HOTS (C4–C6). The MQF cluster follows the PLO.</p><p>Choose methods in item 8. In item 10, each assessment links to the PLOs that use its method. A unique match is selected automatically. Credits are calculated from teaching and assessment hours.</p>
  <div class="scrolltable"><table class="matrix"><thead><tr><th>PLO</th><th>Domain</th><th>MQF</th><th>Teaching</th><th>Assessment</th></tr></thead><tbody>${O.areas.map(([label,mqf,,t,a],i)=>`<tr><td>${i+1}</td><td>${label}</td><td>${mqf}</td><td>${methods([...t],O.teach)}</td><td>${methods([...a],O.assess)}</td></tr>`).join('')}</tbody></table></div>
  <p>Source · UKM Panduan Pemetaan HPP–HPK, pp. 1–3. Digital skills use one dominant domain per programme. Confirm the programme choice before selecting its taxonomy level.</p></article>`
 }
@@ -155,10 +155,9 @@ function newCourse(){
  ${field('Course name · English','name','English title','maxlength="105"')}
  ${field('Course name · Bahasa Melayu','bm','Nama kursus','maxlength="105"')}
  ${select('Classification','category',O.classes)}
- ${select('Credits','credits',Array.from({length:12},(_,i)=>i+1),3)}
  ${select('Academic session','session',sessions(),academic)}
  ${select('Semester','semester',[[1,'Semester 1'],[2,'Semester 2'],[3,'Semester 3']],1)}
- <div class="span">${select('Course coordinator','owner',ownerOptions(),'','Select coordinator')}</div>
+ ${select('Course coordinator','owner',ownerOptions(),'','Select coordinator')}
  </div><footer>${btn('Cancel','','close')}<button class="btn primary">${icon('plus',17)}Add course</button></footer></form>`,true)
 }
 function more(){

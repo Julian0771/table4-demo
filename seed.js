@@ -38,6 +38,47 @@ const demoSeed = {
   }
  ],
  "opts": {
+  "bands": {
+   "1": "LOTS",
+   "2": "HOTS",
+   "7": "HOTS"
+  },
+  "levels": {
+   "LOTS": [
+    "C1",
+    "C2",
+    "C3"
+   ],
+   "HOTS": [
+    "C4",
+    "C5",
+    "C6"
+   ],
+   "C": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6"
+   ],
+   "P": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7"
+   ],
+   "A": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5"
+   ]
+  },
   "areas": [
    [
     "Knowledge and understanding",
@@ -247,7 +288,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 1,
     "program": "Computer Science",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -382,7 +422,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 2,
     "program": "Information Technology",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -548,7 +587,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 1,
     "program": "Software Engineering",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -714,7 +752,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 1,
     "program": "Computer Science",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -755,7 +792,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 2,
     "program": "Information Technology",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -829,7 +865,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 2,
     "program": "Software Engineering",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -995,7 +1030,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 2,
     "program": "Computer Science",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -1161,7 +1195,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 1,
     "program": "Information Technology",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -1202,7 +1235,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 1,
     "program": "Software Engineering",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -1368,7 +1400,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 2,
     "program": "Computer Science",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -1534,7 +1565,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 2,
     "program": "Information Technology",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {
@@ -1700,7 +1730,6 @@ const demoSeed = {
     "session": "2026/2027",
     "semester": 1,
     "program": "Software Engineering",
-    "credits": 3,
     "category": "Core / Teras"
    },
    "form": {

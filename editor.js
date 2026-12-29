@@ -4,12 +4,17 @@ const sections=[
  ['7–8','CLO mapping','network','Define learning outcomes, map each to a PLO and choose compatible methods.'],
  ['9','Transferable skills','graduation-cap','Choose up to three skills and describe any additional skills.'],
  ['10','Learning time','clock-3','Allocate hours by topic. Credits are calculated from total student learning time.'],
- ['10','Assessments','clipboard-list','Use the methods selected in item 8. Total weight must be 100%.'],
+ ['10','Assessments','clipboard-list','Link each assessment to a PLO using the methods from item 8. Total weight must be 100%.'],
  ['11–15','Resources & more','files','List resources and references, then complete the curriculum and approval details.']
 ]
 let part=0,record,form,meta,version,editable,errors={},dirty=false,saveTimer,saving
 const methods=(codes,d)=>codes.map(x=>d[x].split(' / ')[0]).join(', ')
-const domain=plo=>plo==='6'?O.digital[meta.program]:O.areas[plo-1]?.[2]
+const domain=(plo,program=meta.program)=>plo==='6'?O.digital[program]:O.areas[plo-1]?.[2]
+const levelsFor=(plo,program=meta.program)=>O.levels[O.bands[plo]||domain(plo,program)]||[]
+function eligiblePlos(d,method){
+ const matching=d.clos.filter(c=>c.assess.includes(method)&&O.areas[c.plo-1]?.[4].includes(method))
+ return [...new Set(matching.map(c=>c.plo))].sort((a,b)=>a-b)
+}
 const pairs=(codes,d)=>codes.map(x=>[x,methods([x],d)])
 const address=()=>({id:detailData.id,rev:detailData.rev})
 const idAttr=i=>`data-id="${i}"`
@@ -21,9 +26,10 @@ const field=(key,label,opts=null,hint='Select',rows=0)=>{
 const textArea=(key,label,hint,rows=3)=>field(key,label,null,hint,rows)
 const read=(label,val)=>`<div class="read"><small>${label}</small><strong>${esc(val)}</strong></div>`
 function total(rows){return rows.reduce((t,r)=>t+r.h.reduce((a,x)=>a+Number(x),0),0)}
-function totals(){
- let topics=total(form.topics),assess=total(form.assessments),hours=+(topics+assess).toFixed(4),base=form.training?80:40
- return {topics:+topics.toFixed(4),assess:+assess.toFixed(4),hours,credits:Math.floor(hours/base),base,target:base*meta.credits,weight:+form.assessments.reduce((n,a)=>n+Number(a.weight),0).toFixed(4)}
+function totals(formData=form){
+ const {topics:activities,assessments,training}=formData
+ let topics=total(activities),assess=total(assessments),hours=+(topics+assess).toFixed(10),base=training?80:40
+ return {topics:+topics.toFixed(4),assess:+assess.toFixed(4),hours,credits:Math.floor(hours/base),base,weight:+assessments.reduce((n,a)=>n+Number(a.weight),0).toFixed(4)}
 }
 function courseInfo(){
  const t=totals()
@@ -34,7 +40,7 @@ function courseInfo(){
  ${form.staff.map((x,i)=>`<div class="staff-row"><input aria-label="Academic staff ${i+1}" data-key="staff.${i}" value="${esc(x)}" placeholder="Full name">${editable&&form.staff.length>1?ib('trash-2','Remove staff','staffDel',idAttr(i)):''}</div>`).join('')}
  <h3>4 · Course offering</h3>
  <div class="form-grid">${field('year','Year offered',[1,2,3,4,5,6,7,8])}${read('Semester',meta.semester)}<div class="span">${field('remarks','Remarks · Optional',null,'Additional scheduling information')}</div></div>
- <h3>5 · Credit value</h3><div class="notice">${icon('clock-3')}<div><b>${t.credits} calculated credits</b> · ${t.hours} SLT hours ÷ ${t.base}, rounded down. This course is planned for ${meta.credits} credits.</div></div>
+ <h3>5 · Credit value</h3><div class="notice">${icon('clock-3')}<div><b>${t.credits} calculated credits</b> · ${t.hours} SLT hours ÷ ${t.base}, rounded down.</div></div>
  <h3>6 · Prerequisites</h3>${field('pre','Prerequisite courses · Optional',null,'Leave blank if none')}`
 }
 function checklist(key,values,current,limit=0){
@@ -44,11 +50,12 @@ function mapping(){
  const clos=form.clos
  let statements=clos.map((c,i)=>{
   let path='clos.'+i+'.', area=O.areas[c.plo-1]
-  let levels=area?[...domain(c.plo)].flatMap(a=>Array.from({length:{C:6,A:5,P:7}[a]},(_,k)=>a+(k+1))):[]
+  let levels=levelsFor(c.plo),band=O.bands[c.plo]
+  if(!editable&&c.level&&!levels.includes(c.level))levels=[...levels,c.level]
   return `<div class="subpanel"><div class="line"><b class="tag">CLO ${i+1} / HPK ${i+1}</b>${editable?ib('trash-2','Remove CLO','cloDel',idAttr(i)):''}</div>
    <div class="form-grid">${textArea(path+'en','English','Students will be able to…',2)}${textArea(path+'bm','Bahasa Melayu','Pelajar dapat…',2)}
    ${field(path+'plo','Programme learning outcome',O.areas.map((a,j)=>[j+1,`PLO${j+1} · ${a[0]}`]),'Choose PLO')}
-   ${field(path+'level','Taxonomy level',levels,area?'Select level':'Choose PLO first')}</div>
+   ${field(path+'level','Taxonomy level'+(band?' · '+band:''),levels,!area?'Choose PLO first':c.level&&!levels.includes(c.level)?'Reselect level':'Select level')}</div>
    ${c.plo==='6'?'<p>Demo programme setting · Digital skills use the '+({C:'cognitive',P:'psychomotor',A:'affective'})[domain(c.plo)]+' domain.</p>':''}</div>`
  }).join('')
  const matrix=`<div class="scrolltable"><table class="matrix ticks"><thead><tr><th>CLO</th>${O.areas.map((a,j)=>`<th title="${a[0]}">PLO${j+1}</th>`).join('')}<th>MQF</th></tr></thead><tbody>${clos.map((c,i)=>`<tr><td>CLO${i+1}</td>${O.areas.map((_,j)=>`<td>${c.plo==j+1?icon('check',19):'·'}</td>`).join('')}<td><b>${O.areas[c.plo-1]?.[1]||'—'}</b></td></tr>`).join('')}</tbody></table></div>`
@@ -68,14 +75,14 @@ function skills(){
 }
 function summary(){
  let t=totals()
- return `<div class="summary slt">${read('Teaching',t.topics+' h')}${read('Assessments',t.assess+' h')}${read('Total SLT',t.hours+' / '+t.target+' h')}${read('Total weight',t.weight+'%')}</div>`
+ return `<div class="summary slt">${read('Teaching',t.topics+' h')}${read('Assessments',t.assess+' h')}${read('Total SLT',t.hours+' h')}${read('Credits',t.credits)}${read('Total weight',t.weight+'%')}</div>`
 }
 function numInput(path,x,label){
  return `<input type="number" aria-label="${esc(label)}" min="0" max="9999" step="any" placeholder="0" data-key="${path}" value="${esc(x)}">`
 }
 function learning(){
  return `<div id="totals">${summary()}</div>
- <label class="tick"><input type="checkbox" data-key="training" ${form.training?'checked':''}>Industrial training · 80 hours per credit</label>
+ <label class="tick"><input type="checkbox" data-key="training" ${form.training?'checked':''}>Industrial training, clinical placement or practicum (50% ELT) · 80 hours per credit</label>
  <div class="line"><h3>10 · Learning activities</h3>${editable&&form.topics.length<21?btn('Add topic','plus','topicAdd','soft'):''}</div>
  <p>Enter hours for lectures (L), tutorials (T), practical work (P), other activities (O) and independent learning.</p>
  ${form.topics.map((r,i)=>`<div class="subpanel"><div class="line"><b>Topic ${i+1}</b>${editable?ib('trash-2','Remove topic','topicDel',idAttr(i)):''}</div>
@@ -90,9 +97,15 @@ function assessments(){
  form.assessments.map((r,i)=>{
   if(r.kind!==kind)return ''
   let path='assessments.'+i+'.',list=available.filter(x=>kind==='Final'||x!=='F')
-  return `<div class="assess-row">${field(path+'method','Method',pairs(list,O.assess),r.method&&!list.includes(r.method)?'Reselect method':'Select method')}
+  const choices=eligiblePlos(form,r.method)
+  const linked=r.plos||[]
+  const links=!editable||choices.length===1
+   ?'<b class="tag">'+(linked.map(p=>'PLO'+esc(p)).join(', ')||'No recorded PLO')+'</b>'
+   :choices.length?checklist(path+'plos',choices.map(p=>[p,'PLO'+p]),linked):'<small>Choose a method first</small>'
+  return `<div class="assessment-block"><div class="assess-row">${field(path+'method','Method',pairs(list,O.assess),r.method&&!list.includes(r.method)?'Reselect method':'Select method')}
   <label>Weight %${numInput(path+'weight',r.weight,'Weight %')}</label>
-  ${r.h.map((x,j)=>`<label>${['Physical','Online','Independent'][j]} (h)${numInput(path+'h.'+j,x,'Hours '+j)}</label>`).join('')}${editable?ib('trash-2','Remove assessment','assessDel',idAttr(i)):''}</div>`
+  ${r.h.map((x,j)=>`<label>${['Physical','Online','Independent'][j]} (h)${numInput(path+'h.'+j,x,'Hours '+j)}</label>`).join('')}${editable?ib('trash-2','Remove assessment','assessDel',idAttr(i)):''}</div>
+  <div class="plo-links"><small>Mapped PLO · Item 8</small>${links}</div></div>`
  }).join('')).join('')
 }
 function moreInfo(){
@@ -117,7 +130,8 @@ async function showVersion(v){
 }
 function renderEditor(){
  const d=detailData,latest=d.history[0],rev=d.history.find(x=>x.v===version),comment=rev?.comment||(!version&&d.status==='Returned'?latest?.comment:'')
- let tools=(editable?btn('Save draft','save','save')+btn('Submit','send','submitAsk','primary'):
+ let tools=(form?btn('Save as PDF','file-down','pdf'):'')+
+ (editable?btn('Save draft','save','save')+btn('Submit','send','submitAsk','primary'):
  admin&&d.status==='Submitted'&&version===latest.v?btn('Review','clipboard-check','reviewAsk','primary'):
  !admin&&d.status==='Approved'&&version===latest.v?btn('Revise','pencil-line','reviseAsk','primary'):'')
  let top=`<div class="line backline"><button class="back" data-act="nav" data-id="${view}">${icon('arrow-left',16)} Back to ${navs().find(n=>n[0]===view)[2].toLowerCase()}</button><span id="saveState">${editable?(dirty?'Unsaved changes':'Draft workspace'):'Read only'}</span></div>
@@ -131,7 +145,7 @@ function renderEditor(){
  ${errors[part]?`<div class="warning">${errors[part].map(esc).join('<br>')}</div>`:''}
  <fieldset ${editable?'':'disabled'}>${[courseInfo,mapping,skills,learning,assessments,moreInfo][part]()}</fieldset>
  <div class="line bottom">${part?btn('Previous','chevron-left','part','secondary',idAttr(part-1)):'<span></span>'}${part<5?btn('Next section','chevron-right','part','primary',idAttr(part+1)):editable?btn('Submit for review','send','submitAsk','primary'):''}</div></section></div>`:
- `<article class="panel guide"><h2>Course assignment</h2><p>Draft content is private to the assigned coordinator. A submitted version will appear here for review.</p><div class="summary">${read('Course name · English',meta.name)}${read('Bahasa Melayu',meta.bm)}${read('Credits',meta.credits)}${read('Classification',meta.category)}</div><div class="person">${avatar(who(meta.owner))}<b>${esc(who(meta.owner).name)}</b>${btn('Switch to coordinator','arrow-left-right','switch','primary',idAttr(meta.owner))}</div></article>`
+ `<article class="panel guide"><h2>Course assignment</h2><p>Draft content is private to the assigned coordinator. A submitted version will appear here for review.</p><div class="summary">${read('Course name · English',meta.name)}${read('Bahasa Melayu',meta.bm)}${read('Calculated credits',d.credits)}${read('Classification',meta.category)}</div><div class="person">${avatar(who(meta.owner))}<b>${esc(who(meta.owner).name)}</b>${btn('Switch to coordinator','arrow-left-right','switch','primary',idAttr(meta.owner))}</div></article>`
  el.innerHTML=shell(top+info+body)
  document.title=meta.code+' · Table 4'
  $('.steps .current')?.scrollIntoView({block:'nearest',inline:'nearest'})
@@ -175,18 +189,21 @@ document.addEventListener('input',e=>{
   const area=O.areas[t.value-1]
   parent.teach=parent.teach.filter(x=>area?.[3].includes(x))
   parent.assess=parent.assess.filter(x=>area?.[4].includes(x))
-  if(!domain(t.value)?.includes(parent.level[0]))parent.level=''
+  if(!levelsFor(t.value).includes(parent.level))parent.level=''
  }
- if(k==='plo'||k==='assess')syncMethods()
+ if(k==='plo'||k==='assess'||k==='method')syncMethods()
  changed()
- if(k==='plo'||k==='skills')renderEditor()
+ if(k==='plo'||k==='skills'||k==='method')renderEditor()
  if($('#totals'))$('#totals').innerHTML=summary()
 })
 function syncMethods(){
- const methods=new Set(form.clos.flatMap(c=>c.assess))
- for(const a of form.assessments)if(a.method&&!methods.has(a.method)){
-  a.method=''
-  notify('A method changed in item 8. Select a replacement in Assessments.')
+ for(const a of form.assessments){
+  const options=eligiblePlos(form,a.method)
+  if(a.method&&!options.length){
+   a.method=''
+   notify('A method changed in item 8. Select a replacement in Assessments.')
+  }
+  a.plos=options.length===1?options:(a.plos||[]).filter(p=>options.includes(p))
  }
 }
 document.addEventListener('change',async e=>{
@@ -199,6 +216,11 @@ function ask(type,title,body,action){
 async function editorAction(act,id,b){
  if(!detailData)return
  const d=detailData
+ if(act==='pdf'){
+  if(!(await flush()))return
+  printTable4()
+  return
+ }
  if(act==='part'){
   if(!(await flush()))return
   part=+id;renderEditor();window.scrollTo(0,0);return
@@ -223,7 +245,7 @@ async function editorAction(act,id,b){
  }
  case 'topicAdd':form.topics.push({title:'',clo:'',h:Array(9).fill('')});break
  case 'topicDel':form.topics.splice(+id,1);break
- case 'assessAdd':form.assessments.push({kind:id,method:'',weight:'',h:['','','']});break
+ case 'assessAdd':form.assessments.push({kind:id,method:'',plos:[],weight:'',h:['','','']});break
  case 'assessDel':form.assessments.splice(+id,1);break
  default:return
  }

@@ -29,7 +29,7 @@ fieldset h4{margin:16px 0 9px;font-size:13px;font-weight:600}
 .bottom{margin-top:25px;padding-top:18px;border-top:1px solid var(--line)}
 .summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;padding:19px;background:#f5f8fa;border-radius:10px;margin-bottom:22px}
 .read{display:grid;align-content:center;gap:5px;overflow-wrap:anywhere}
-.slt{grid-template-columns:repeat(4,1fr)}
+.slt{grid-template-columns:repeat(5,minmax(0,1fr))}
 .slt strong{font-size:17px}
 .staff-row{display:flex;align-items:center;gap:8px;margin:9px 0}
 .notice,.warning{background:#ebf8f5;color:#126559;line-height:1.55;border-radius:9px;padding:15px}
@@ -54,7 +54,26 @@ input[type=checkbox]{min-height:0;width:16px;height:16px;margin:0;accent-color:v
 .hours label{font-size:12px}
 .hours label:last-child{grid-area:1/5/3/6;align-self:center}
 .assess-row{display:grid;grid-template-columns:1.75fr 1fr 1fr 1fr 1.18fr auto;gap:9px;align-items:end;padding:14px 0;border-top:1px solid var(--line)}
+.plo-links{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-bottom:15px}
+.plo-links .checks{margin:0}
 .assess-row label{font-size:12px}
 .assess-row input,.hours input{padding:8px}
 @media(max-width:1230px){.editor{grid-template-columns:minmax(0,1fr);gap:14px}.steps{display:flex;position:static;overflow:auto}.steps button{padding:11px}.steps small{display:none}}
 @media(max-width:790px){.staff-row,.notice,.guide .person{flex-wrap:wrap}.staff-row input{width:75%;flex:1}.sheet{padding:17px}.record h1{font-size:22px}.actions .btn{padding:0 10px}.summary{padding:14px}.slt,.hours,.assess-row{grid-template-columns:1fr 1fr}.assess-row label:first-child,.hours label:last-child{grid-column:1/-1;grid-row:auto}.subpanel{padding:12px}.steps button{padding:10px}.bottom .btn{padding:0 9px;font-size:12px}.steps{margin:0 -3px}.profile .avatar{width:32px;height:32px}.record .line{gap:10px}.dialog-body{padding:15px} .line h3{font-size:15px}}
+#printout{display:none}
+@media print{
+ @page{size:A4;margin:12mm}
+ :root,body{background:white;color:#111;font-synthesis:style}
+ body:has(#printout)>:not(#printout){display:none!important}
+ #printout{display:block;font:10pt/1.28 Calibri,Arial,sans-serif}
+ #printout section+section{break-before:page}
+ #printout header{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:13px}
+ #printout h2{font-size:14pt}
+ #printout h3{font-size:11pt;margin-top:15px;break-after:avoid}
+ #printout table{width:99.8%;margin:9px auto 12px;font-size:9pt}
+ #printout th,#printout td{padding:4px 5px;border:1px solid #888;font-size:inherit;color:#111;letter-spacing:normal;text-transform:none;white-space:pre-line;overflow-wrap:anywhere;vertical-align:top}
+ #printout th{background:#f2f2f2;font-weight:bold}
+ #printout tr{break-inside:avoid}
+ #printout .ticks-print table{table-layout:fixed;font-size:8pt;text-align:center}
+ #printout .ticks-print :is(td,th){padding:4px 1px}
+}

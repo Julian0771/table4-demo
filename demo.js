@@ -23,9 +23,20 @@ const api = (() => {
   })
   observer.observe(document.body,{childList:true,subtree:true})
  }
+ function restore(row){
+  // Older browser drafts stored a credit target and assessment methods only.
+  delete row.meta.credits
+  for(const a of row.form.assessments){
+   if(!a.plos){
+    const matches=eligiblePlos(row.form,a.method)
+    a.plos=matches.length===1?matches:[]
+   }
+  }
+  return row
+ }
  function read(){
   const state=persistent?localStorage.getItem(storeKey):memory
-  if(state)return JSON.parse(state)
+  if(state)return JSON.parse(state).map(restore)
   const updated=new Date().toISOString()
   const courses=clone(demoSeed.courses).map(row=>{
    const history=[]
@@ -33,7 +44,7 @@ const api = (() => {
     v:1,meta:clone(row.meta),form:clone(row.form),sent:updated,decision:row.status,
     comment:'',reviewed:row.status==='Approved'?updated:''
    })
-   return {...row,history,updated,rev:0}
+   return restore({...row,history,updated,rev:0})
   })
   write(courses)
   return courses
@@ -56,8 +67,8 @@ const api = (() => {
    const prefix='CLO'+(i+1)+' · ',area=opts.areas[c.plo-1]
    if(!c.en.trim()||!c.bm.trim())flag(1,prefix+'Complete both statements.')
    if(!area)return flag(1,prefix+'Choose a PLO.')
-   const group=c.plo==='6'?opts.digital[m.program]:area[2]
-   if(!c.level||!group.includes(c.level[0]))flag(1,prefix+'Choose a valid taxonomy level.')
+   const levels=levelsFor(c.plo,m.program)
+   if(!levels.includes(c.level))flag(1,prefix+'Choose '+levels[0]+'–'+levels.at(-1)+' for PLO'+c.plo+'.')
    for(const [key,allowed] of [['teach',area[3]],['assess',area[4]]]){
     if(!c[key].length||c[key].some(code=>!allowed.includes(code)))
      flag(1,prefix+'Choose '+(key==='teach'?'teaching':'assessment')+' methods for PLO'+c.plo+'.')
@@ -76,13 +87,15 @@ const api = (() => {
   d.assessments.forEach((r,i)=>{
    used.add(r.method)
    if(!selected.has(r.method)||(r.method==='F'&&r.kind!=='Final'))flag(4,'Assessment '+(i+1)+' needs a method from item 8.')
+   else {
+    const matches=eligiblePlos(d,r.method)
+    if(!r.plos?.length||r.plos.some(p=>!matches.includes(p)))flag(4,'Assessment '+(i+1)+' needs a matching PLO from item 8.')
+   }
    if(!(Number(r.weight)>0&&Number(r.weight)<=100)||!validHours(r))flag(4,'Check the weight and hours for assessment '+(i+1)+'.')
    weight+=Number(r.weight)
   })
   if([...selected].some(x=>!used.has(x)))flag(4,'Include all methods from item 8 in your assessments.')
   if(+weight.toFixed(4)!==100)flag(4,'Assessment weights must total 100%.')
-  const hours=+(sumHours(d.topics)+sumHours(d.assessments)).toFixed(4),target=m.credits*(d.training?80:40)
-  if(hours!==target)flag(3,`Combined SLT is ${hours} h. The course requires ${target} h.`)
   if(!d.refs.trim())flag(5,'Include course references.')
   for(const [key,name] of [['future','a Future Ready element'],['excel','an EXCEL framework'],['sdg','a primary SDG']])
    if(!opts[key].includes(d[key]))flag(5,'Select '+name+'.')
@@ -106,10 +119,10 @@ const api = (() => {
   check(users.some(x=>x.id===current))
   const rows=read(),admin=current==='admin',now=new Date().toISOString()
   const visible=c=>admin||c.meta.owner===current
-  if(action==='list')return {courses:rows.filter(visible).map(r=>({...r.meta,id:r.id,rev:r.rev,updated:r.updated,status:r.status,progress:progress(r),version:r.history.length}))}
+  if(action==='list')return {courses:rows.filter(visible).map(r=>({...r.meta,credits:totals(r.form).credits,id:r.id,rev:r.rev,updated:r.updated,status:r.status,progress:progress(r),version:r.history.length}))}
   if(action==='create'){
    check(admin)
-   const meta={...b,icon:'book-open',code:b.code.trim().toUpperCase(),name:b.name.trim(),bm:b.bm.trim(),semester:+b.semester,credits:+b.credits}
+   const meta={...b,icon:'book-open',code:b.code.trim().toUpperCase(),name:b.name.trim(),bm:b.bm.trim(),semester:+b.semester}
    check(meta.name&&meta.bm,'Enter both course names.')
    check(!rows.some(({meta:m})=>m.code===meta.code&&m.session===meta.session&&m.semester===meta.semester),'This course already exists for this session and semester.')
    const id=crypto.randomUUID()
@@ -120,11 +133,11 @@ const api = (() => {
   const row=rows.find(r=>r.id===b.id)
   check(row&&visible(row))
   const {id,meta,rev,updated,status,history}=row
-  if(action==='detail')return {id,meta,rev,updated,status,form:admin?null:row.form,history:history.map(({v,sent,decision,comment,reviewed})=>({v,sent,decision,comment,reviewed}))}
+  if(action==='detail')return {id,meta,credits:totals(row.form).credits,rev,updated,status,form:admin?null:row.form,history:history.map(({v,sent,decision,comment,reviewed})=>({v,sent,decision,comment,reviewed}))}
   if(action==='version'){
    const item=history.find(v=>v.v===b.v)
    check(item,'Version unavailable.')
-   return {meta:item.meta,form:item.form}
+   return restore({meta:item.meta,form:item.form})
   }
   check(rev===b.rev,'This record changed in another tab. Reload to see it.')
   switch(action){
